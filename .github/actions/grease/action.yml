@@ -1,18 +1,14 @@
-name: Verified canonical Grease runtime
-description: Restore the fixed owner engine and canonical portable Grease launcher.
+name: Seifert host fixture Grease
+description: Build the shared, source-pinned native Grease fixture runtime.
 outputs:
   executable:
-    description: Absolute path to the verified Grease launcher.
-    value: ${{ github.workspace }}/grease/bin/grease
+    description: Absolute path to the native Grease fixture executable.
+    value: ${{ steps.runtime.outputs.executable }}
+  receipt:
+    description: Observed source, compiler, runtime and loader identities.
+    value: ${{ steps.runtime.outputs.receipt }}
 runs:
   using: composite
   steps:
-    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-      with:
-        repository: dilapidated-shed/grease
-        run-id: 41253994123
-        artifact-ids: 14161714564
-        merge-multiple: true
-        github-token: ${{ github.token }}
-        path: grease
-    - uses: isomorphisms/ai-ci/.github/actions/charcoal-grease@ebfb667b64009f0c0bdf9dcfafb7884196786ef5
+    - id: runtime
+      uses: isomorphisms/ai-ci/grease-fixtures@626b63efbb4142024b845bbce9b888592c03387c

@@ -28,12 +28,11 @@ It also checks unchanged diagnostics under a common turn, rejected invalid
 scene replacement, renderer recreation, and resize.
 The existing 343-state geometry/reference comparison remains enabled.
 
-Local host checks use the pinned ICK frontend and Mesa's GLES implementation.
-The verified Grease owner runtime is an ASan build; LeakSanitizer cannot run
-under this execution environment's process tracing. The initial script exit
-therefore failed after its semantic/render checks passed. The repeat scopes
-`ASAN_OPTIONS=detect_leaks=0` to that shell runtime and exits successfully.
-This is not leak-check acceptance. CI retains the unmodified runtime settings.
+The hosted checks build the source-pinned native D Grease fixture runtime
+through the shared ai-ci action. Its scope is running Seifert's host readout,
+dependency provisioning, and palette checks. The action reports its observed
+source, compiler, runtime and loader identities. The host suite uses pinned
+ICK to compile the C fixtures and draws through the host GLES implementation.
 
 Version code 3 / version name 0.3 preserves the package update identity.
 Signed ARMv7/AArch64 packaging and physical installation/gesture/lifecycle
