@@ -1,5 +1,6 @@
 /* Real surfaceless EGL/GLES2 test. This is host rendering, not phone evidence. */
 #include "seifert_renderer.h"
+#include "seifert_view.h"
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
 #include <GLES2/gl2.h>
@@ -19,6 +20,71 @@ static void read_display(unsigned char *pixels)
     glReadPixels(0, HEIGHT-READOUT_HEIGHT, WIDTH, READOUT_HEIGHT,
                  GL_RGBA, GL_UNSIGNED_BYTE, pixels);
     assert(glGetError() == GL_NO_ERROR);
+}
+
+static void expect_readout_glyph(float left, float top, const char *glyph)
+{
+    /* Cell centres in the 576-pixel-wide fixture, clear of glyph edges. */
+    const float cell = 3.2f;
+    for (int row = 0; row < 7; ++row) {
+        for (int column = 0; column < 5; ++column) {
+            const int x = (int)(left + cell * ((float)column + 0.5f));
+            const int y = (int)(top + cell * ((float)row + 0.5f));
+            const size_t offset = ((size_t)(READOUT_HEIGHT - 1 - y) * WIDTH +
+                                   (size_t)x) * 4u;
+            const int lit = current[offset] > 100u || current[offset + 1u] > 100u;
+            assert(lit == (glyph[row * 5 + column] == '#'));
+        }
+    }
+}
+
+static void drag_sample(SeifertGrab *grab, float x)
+{
+    float delta = 0.0f;
+    assert(seifert_grab_move(grab, 7, x, WIDTH, &delta));
+    assert(seifert_renderer_turn_block((unsigned)grab->active_block, delta));
+}
+
+static void expect_corner_drag(float displacement, const char *sign)
+{
+    static const char one[] =
+        "..#.."
+        ".##.."
+        "..#.."
+        "..#.."
+        "..#.."
+        "..#.."
+        ".###.";
+    SeifertScene scene;
+    seifert_scene_init(&scene);
+    float x = 0.0f;
+    float y = 0.0f;
+    assert(seifert_view_project(&scene, WIDTH, HEIGHT, scene.centers[1], &x, &y));
+    const int block = seifert_renderer_pick_block(x, y);
+    assert(block == 1);
+    SeifertGrab grab;
+    seifert_grab_reset(&grab);
+    assert(seifert_grab_begin(&grab, block, 7, x));
+
+    drag_sample(&grab, x + displacement);
+    read_display(current);
+    /* Both rows must show the expected sign and digit at the numeric field. */
+    expect_readout_glyph(300.8f, 44.8f, sign);
+    expect_readout_glyph(320.0f, 44.8f, one);
+    expect_readout_glyph(300.8f, 76.8f, sign);
+    expect_readout_glyph(320.0f, 76.8f, one);
+
+    /* Reverse along the top margin, away from the original corner target. */
+    assert(seifert_renderer_pick_block(x + displacement, 0.0f) == -1);
+    assert(seifert_renderer_pick_block(x + 0.5f * displacement, 0.0f) == -1);
+    assert(seifert_renderer_pick_block(x, 0.0f) == -1);
+    drag_sample(&grab, x + 0.5f * displacement);
+    read_display(current);
+    assert(memcmp(reference, current, sizeof(reference)) != 0);
+    drag_sample(&grab, x);
+    assert(seifert_grab_end(&grab, 7));
+    read_display(current);
+    assert(memcmp(reference, current, sizeof(reference)) == 0);
 }
 
 static void save_image(const char *path)
@@ -77,6 +143,10 @@ int main(int argc,char **argv)
         if (reference[pixel]>100 || reference[pixel+1]>100) ++bright;
     }
     assert(bright>1000); /* glyphs are visibly drawn, not an empty region */
+    expect_corner_drag(WIDTH,
+        "....." "....." "....." "#####" "....." "....." ".....");
+    expect_corner_drag(-WIDTH,
+        "....." "..#.." "..#.." "#####" "..#.." "..#.." ".....");
     assert(seifert_renderer_set_angles(common_turn));
     read_display(current);
     assert(!memcmp(reference,current,sizeof(reference)));
@@ -86,6 +156,10 @@ int main(int argc,char **argv)
     assert(memcmp(reference,current,sizeof(reference))!=0);
     unsigned char retained[sizeof(current)];
     memcpy(retained,current,sizeof(current));
+    const float shifted_upper_turn[3] = {2.0f*tau,tau,tau};
+    assert(seifert_renderer_set_angles(shifted_upper_turn));
+    read_display(current);
+    assert(!memcmp(retained,current,sizeof(current)));
     const float invalid[3] = {NAN,0,0};
     assert(!seifert_renderer_set_angles(invalid));
     read_display(current);
@@ -107,6 +181,6 @@ int main(int argc,char **argv)
     assert(eglDestroyContext(display,context));
     assert(eglDestroySurface(display,surface));
     assert(eglTerminate(display));
-    puts("PASS real GLES2: visible readouts, common-rotation invariance, live pixel changes, invalid input, surface recreation, resize");
+    puts("PASS real GLES2: signed corner drags and off-block undo, common-rotation invariance, live pixel changes, invalid input, surface recreation, resize");
     return 0;
 }

@@ -12,8 +12,6 @@ permissions:
 jobs:
   palette:
     runs-on: ubuntu-24.04
-    env:
-      ASAN_OPTIONS: detect_leaks=0
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -27,6 +25,5 @@ jobs:
           persist-credentials: false
       - id: grease
         uses: ./.github/actions/grease
-      - run: sudo sysctl vm.mmap_rnd_bits=28
       - name: Require byte-identical shared palette resources
         run: '"${{ steps.grease.outputs.executable }}" android/check-charcoal.grease .charcoal-owner'
