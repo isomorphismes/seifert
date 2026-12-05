@@ -21,8 +21,11 @@ host specification is not packaged as an Android executable.
 provisioned EGL/GLES headers. It executes signed fixtures, common-rotation
 invariance, retained turns, invalid input and formatting checks, then draws
 the actual application renderer in a real host EGL context. The pixel test
-checks visible text, changed values, unchanged diagnostics under a common
-turn, rejected invalid scene replacement, renderer recreation, and resize.
+checks the sign and first digit on both ribbons for positive and negative
+full turns driven through corner capture. It reverses each drag outside the
+original hit region and verifies the readout returns to its initial pixels.
+It also checks unchanged diagnostics under a common turn, rejected invalid
+scene replacement, renderer recreation, and resize.
 The existing 343-state geometry/reference comparison remains enabled.
 
 Local host checks use the pinned ICK frontend and Mesa's GLES implementation.
